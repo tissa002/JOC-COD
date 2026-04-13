@@ -1,0 +1,203 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: settings
+    // Fields: name, logo, confirmationCostDefault, returnCostDefault, language, theme
+    //
+    // Collection: products
+    // Fields: name, image, wholesalePrice, sellingPrice, packagingCost, stock, lowStockThreshold, active, notes
+    //
+    // Collection: orders
+    // Fields: orderNumber, date, customerName, phone, city, address, status, totalAmount, shippingCost, trackingNumber, shippingCompanyId, notes, items
+    //
+    // Collection: customers
+    // Fields: name, phone, city, address, totalOrders, totalSpent, lastOrderDate, notes
+    //
+    // Collection: dailyProfits
+    // Fields: date, totalOrders, deliveredCount, returnedCount, adSpend, profit, otherExpenses
+    //
+    // Collection: expenses
+    // Fields: date, category, description, amount, type
+    //
+    // Collection: shippingCompanies
+    // Fields: name, cost, phone, email, active
+    //
+    // Collection: invoices
+    // Fields: invoiceNumber, orderId, date, customerName, totalAmount, status
+    //
+    // Collection: staff
+    // Fields: name, role, email, phone, active, permissions
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.email == "ahmedjanati410@gmail.com" || 
+         (exists(/databases/$(database)/documents/staff/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'admin'));
+    }
+
+    function isStaff() {
+      return isAuthenticated() && 
+        (isAdmin() || exists(/databases/$(database)/documents/staff/$(request.auth.uid)));
+    }
+
+    function hasPermission(permission) {
+      return isAuthenticated() && 
+        (isAdmin() || 
+         (exists(/databases/$(database)/documents/staff/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.permissions.get(permission, false) == true));
+    }
+
+    match /metadata/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    function isValidStaff(data) {
+      return data.keys().hasAll(['id', 'name', 'role', 'email', 'phone', 'active', 'permissions', 'createdAt']) &&
+             data.id is string &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.role in ['admin', 'manager', 'staff', 'delivery'] &&
+             data.email is string &&
+             data.phone is string &&
+             data.active is bool &&
+             data.permissions is map &&
+             data.createdAt is string;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['customerName', 'phone', 'city', 'status', 'totalPrice']) &&
+             data.customerName is string && data.customerName.size() < 100 &&
+             data.phone is string && data.phone.size() < 30 &&
+             data.city is string &&
+             data.status is string &&
+             data.totalPrice is number;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name', 'wholesalePrice', 'sellingPrice', 'stock']) &&
+             data.name is string && data.name.size() < 200 &&
+             data.wholesalePrice is number &&
+             data.sellingPrice is number &&
+             data.stock is number;
+    }
+
+    function isValidDebt(data) {
+      return data.keys().hasAll(['customerName', 'phone', 'amount', 'paidAmount', 'type', 'status', 'createdAt']) &&
+             data.customerName is string &&
+             data.phone is string &&
+             data.amount is number &&
+             data.paidAmount is number &&
+             data.type in ['to_me', 'i_owe'] &&
+             data.status in ['Pending', 'Partial', 'Paid'];
+    }
+
+    function isValidAutomation(data) {
+      return data.keys().hasAll(['name', 'trigger', 'active']) &&
+             data.name is string &&
+             data.trigger is string &&
+             data.active is bool;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /products/{productId} {
+      allow read: if isStaff();
+      allow create, update: if (hasPermission('products') || isAdmin()) && isValidProduct(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow read: if isStaff();
+      allow create, update: if (hasPermission('orders') || isAdmin()) && isValidOrder(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /customers/{customerId} {
+      allow read: if isStaff();
+      allow write: if hasPermission('customers') || isAdmin();
+    }
+
+    match /dailyProfits/{profitId} {
+      allow read: if hasPermission('reports') || hasPermission('profit') || isAdmin();
+      allow write: if hasPermission('profit') || isAdmin();
+    }
+
+    match /expenses/{expenseId} {
+      allow read: if hasPermission('reports') || hasPermission('expenses') || isAdmin();
+      allow write: if hasPermission('expenses') || isAdmin();
+    }
+
+    match /shippingCompanies/{companyId} {
+      allow read: if isStaff();
+      allow write: if hasPermission('shipping') || isAdmin();
+    }
+
+    match /invoices/{invoiceId} {
+      allow read: if isStaff();
+      allow write: if hasPermission('orders') || isAdmin();
+    }
+
+    match /staff/{staffId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (request.auth.uid == staffId || isAdmin()) && isValidStaff(request.resource.data);
+      allow update: if isAuthenticated() && 
+        ((request.auth.uid == staffId && 
+          request.resource.data.role == resource.data.role && 
+          request.resource.data.permissions == resource.data.permissions) || isAdmin()) &&
+        isValidStaff(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /debts/{debtId} {
+      allow read: if hasPermission('reports') || hasPermission('debts') || isAdmin();
+      allow create, update: if (hasPermission('debts') || isAdmin()) && isValidDebt(request.resource.data);
+      allow delete: if hasPermission('debts') || isAdmin();
+    }
+
+    match /automations/{automationId} {
+      allow read: if hasPermission('settings') || isAdmin();
+      allow write: if hasPermission('settings') || isAdmin();
+    }
+
+    match /chats/{chatId} {
+      allow read: if isStaff();
+      allow write: if hasPermission('chatbot') || isAdmin();
+    }
+
+    match /chatMessages/{messageId} {
+      allow read: if isStaff();
+      allow write: if hasPermission('chatbot') || isAdmin();
+    }
+
+    match /chatbotRules/{ruleId} {
+      allow read: if isStaff();
+      allow write: if hasPermission('chatbot') || isAdmin();
+    }
+
+    match /chatbotTemplates/{templateId} {
+      allow read: if isStaff();
+      allow write: if hasPermission('chatbot') || isAdmin();
+    }
+  }
+}

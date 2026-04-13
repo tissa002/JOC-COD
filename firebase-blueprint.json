@@ -1,0 +1,244 @@
+{
+  "entities": {
+    "StoreSettings": {
+      "title": "Store Settings",
+      "description": "Configuration for the store branding and defaults",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Store name" },
+        "logo": { "type": "string", "description": "Logo URL" },
+        "confirmationCostDefault": { "type": "number", "description": "Default cost for confirmation" },
+        "returnCostDefault": { "type": "number", "description": "Default cost for returns" },
+        "language": { "type": "string", "enum": ["ar", "en"], "description": "Default language" },
+        "theme": { "type": "string", "enum": ["light", "dark"], "description": "Default theme" }
+      },
+      "required": ["name"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product and inventory details",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "image": { "type": "string" },
+        "wholesalePrice": { "type": "number" },
+        "sellingPrice": { "type": "number" },
+        "packagingCost": { "type": "number" },
+        "stock": { "type": "number" },
+        "lowStockThreshold": { "type": "number" },
+        "active": { "type": "boolean" },
+        "notes": { "type": "string" }
+      },
+      "required": ["name", "wholesalePrice", "sellingPrice", "stock"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order details",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "city": { "type": "string" },
+        "address": { "type": "string" },
+        "status": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "shippingCost": { "type": "number" },
+        "trackingNumber": { "type": "string" },
+        "shippingCompanyId": { "type": "string" },
+        "notes": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "object" } }
+      },
+      "required": ["customerName", "phone", "city", "status", "totalPrice"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer details",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "city": { "type": "string" },
+        "address": { "type": "string" },
+        "totalOrders": { "type": "number" },
+        "totalSpent": { "type": "number" },
+        "lastOrderDate": { "type": "string", "format": "date-time" },
+        "notes": { "type": "string" }
+      },
+      "required": ["name", "phone"]
+    },
+    "DailyProfit": {
+      "title": "Daily Profit",
+      "description": "Daily financial summary",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "totalOrders": { "type": "number" },
+        "deliveredCount": { "type": "number" },
+        "returnedCount": { "type": "number" },
+        "adSpend": { "type": "number" },
+        "netProfit": { "type": "number" },
+        "sellPrice": { "type": "number" },
+        "totalSent": { "type": "number" },
+        "otherExpenses": { "type": "number" }
+      },
+      "required": ["date", "netProfit"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Business expenses",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "amount": { "type": "number" },
+        "type": { "type": "string", "enum": ["expense", "income"] }
+      },
+      "required": ["date", "category", "amount", "type"]
+    },
+    "ShippingCompany": {
+      "title": "Shipping Company",
+      "description": "Delivery companies and their costs",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "cost": { "type": "number" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["name", "cost"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Generated invoices",
+      "type": "object",
+      "properties": {
+        "invoiceNumber": { "type": "string" },
+        "orderId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "customerName": { "type": "string" },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string" }
+      },
+      "required": ["invoiceNumber", "orderId", "date", "customerName", "totalAmount", "status"]
+    },
+    "StaffMember": {
+      "title": "Staff Member",
+      "description": "Staff members and permissions",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "role": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "active": { "type": "boolean" },
+        "permissions": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "role", "email", "phone"]
+    },
+    "Automation": {
+      "title": "Automation",
+      "description": "Automated business rules",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "trigger": { "type": "string" },
+        "active": { "type": "boolean" },
+        "conditions": { "type": "array", "items": { "type": "object" } },
+        "actions": { "type": "array", "items": { "type": "object" } }
+      },
+      "required": ["name", "trigger", "active"]
+    },
+    "Debt": {
+      "title": "Debt",
+      "description": "Customer debts and payments",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "amount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "type": { "type": "string", "enum": ["to_me", "i_owe"] },
+        "status": { "type": "string", "enum": ["Pending", "Partial", "Paid"] },
+        "dueDate": { "type": "string", "format": "date" },
+        "notes": { "type": "string" }
+      },
+      "required": ["customerName", "phone", "amount", "type", "status"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "WhatsApp conversation",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastMessageTime": { "type": "string", "format": "date-time" },
+        "unreadCount": { "type": "number" },
+        "orderId": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "archived"] }
+      },
+      "required": ["customerPhone", "status"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Individual message in a chat",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "text": { "type": "string" },
+        "sender": { "type": "string", "enum": ["bot", "customer", "staff"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["sent", "delivered", "read"] },
+        "type": { "type": "string", "enum": ["text", "image", "template"] },
+        "mediaUrl": { "type": "string" }
+      },
+      "required": ["chatId", "text", "sender", "timestamp", "status", "type"]
+    },
+    "ChatbotRule": {
+      "title": "Chatbot Rule",
+      "description": "Automatic response rules",
+      "type": "object",
+      "properties": {
+        "trigger": { "type": "string" },
+        "response": { "type": "string" },
+        "active": { "type": "boolean" },
+        "matchType": { "type": "string", "enum": ["exact", "contains", "regex"] }
+      },
+      "required": ["trigger", "response", "active", "matchType"]
+    },
+    "ChatbotTemplate": {
+      "title": "Chatbot Template",
+      "description": "WhatsApp message templates",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "content": { "type": "string" },
+        "language": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] }
+      },
+      "required": ["name", "content", "language", "category", "status"]
+    }
+  },
+  "firestore": {
+    "/settings": { "schema": "StoreSettings", "description": "Global store settings" },
+    "/products": { "schema": "Product", "description": "Inventory collection" },
+    "/orders": { "schema": "Order", "description": "Orders collection" },
+    "/customers": { "schema": "Customer", "description": "Customer CRM" },
+    "/dailyProfits": { "schema": "DailyProfit", "description": "Daily profit tracking" },
+    "/expenses": { "schema": "Expense", "description": "Business expenses and income" },
+    "/shippingCompanies": { "schema": "ShippingCompany", "description": "Shipping methods and costs" },
+    "/invoices": { "schema": "Invoice", "description": "Generated invoices" },
+    "/staff": { "schema": "StaffMember", "description": "Staff members and permissions" },
+    "/automations": { "schema": "Automation", "description": "Business automations" },
+    "/debts": { "schema": "Debt", "description": "Customer debts" },
+    "/chats": { "schema": "Chat", "description": "WhatsApp conversations" },
+    "/chatMessages": { "schema": "ChatMessage", "description": "Chat message history" },
+    "/chatbotRules": { "schema": "ChatbotRule", "description": "Auto-response rules" },
+    "/chatbotTemplates": { "schema": "ChatbotTemplate", "description": "WhatsApp templates" }
+  }
+}

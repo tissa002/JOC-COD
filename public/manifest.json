@@ -1,0 +1,21 @@
+{
+  "name": "COD Manager Pro",
+  "short_name": "CODManager",
+  "description": "Professional E-commerce COD Management System",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "https://picsum.photos/seed/cod/192/192",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://picsum.photos/seed/cod/512/512",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
